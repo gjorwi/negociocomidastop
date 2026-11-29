@@ -25,6 +25,7 @@ const emptyForm = {
   description: "",
   emoji: "🎁",
   pointsCost: "50",
+  discountPercent: "0",
   stock: "10",
   perUserLimit: "1",
   validityDays: "30",
@@ -121,6 +122,7 @@ export default function CouponsBusinessClient() {
       description: coupon.description || "",
       emoji: coupon.emoji || "🎁",
       pointsCost: String(coupon.pointsCost),
+      discountPercent: String(coupon.discountPercent || 0),
       stock: String(coupon.stock),
       perUserLimit: String(coupon.perUserLimit),
       validityDays: String(coupon.validityDays),
@@ -141,6 +143,7 @@ export default function CouponsBusinessClient() {
         description: form.description,
         emoji: form.emoji,
         pointsCost: Number(form.pointsCost),
+        discountPercent: Number(form.discountPercent),
         stock: Number(form.stock),
         perUserLimit: Number(form.perUserLimit),
         validityDays: Number(form.validityDays),
@@ -327,7 +330,7 @@ export default function CouponsBusinessClient() {
                   multiline
                 />
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <div className="mt-3 grid gap-3 sm:grid-cols-4">
                 <Field
                   label="Costo en puntos"
                   type="number"
@@ -335,6 +338,18 @@ export default function CouponsBusinessClient() {
                   onChange={(value) =>
                     setForm((current) => ({ ...current, pointsCost: value }))
                   }
+                />
+                <Field
+                  label="Descuento (%)"
+                  type="number"
+                  value={form.discountPercent}
+                  onChange={(value) =>
+                    setForm((current) => ({
+                      ...current,
+                      discountPercent: value,
+                    }))
+                  }
+                  helper="0 = sin descuento"
                 />
                 <Field
                   label="Stock"
@@ -442,9 +457,21 @@ export default function CouponsBusinessClient() {
                         <Pill tone={statusTone(coupon.status)}>
                           {statusLabel(coupon.status)}
                         </Pill>
+                        {coupon.discountPercent ? (
+                          <Pill tone="red">-{coupon.discountPercent}%</Pill>
+                        ) : null}
                       </div>
                       <p className="mt-0.5 text-xs text-muted">
-                        {coupon.pointsCost} puntos · {coupon.stock} disponibles
+                        {coupon.finalPointsCost} puntos
+                        {coupon.discountPercent ? (
+                          <>
+                            {" "}
+                            <span className="line-through opacity-60">
+                              {coupon.pointsCost}
+                            </span>
+                          </>
+                        ) : null}{" "}
+                        · {coupon.stock} disponibles
                       </p>
                       <p className="mt-1 text-[11px] text-muted">
                         Adquiridos: {coupon.stats?.acquired || 0} · Activados:{" "}
