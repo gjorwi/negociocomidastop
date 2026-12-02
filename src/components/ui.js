@@ -166,9 +166,9 @@ export function ProductCard({ product, category, onEdit, onToggle, onRemove }) {
     <article className="flex self-start flex-col rounded-[24px] border border-line/70 bg-white/65 p-3 shadow-sm backdrop-blur-[2px]">
       <div className="flex items-start justify-between gap-2">
         <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-amber-tint text-[28px]">
-          {product.image ? (
+          {product.cardImageUrl || product.image ? (
             <Image
-              src={product.image}
+              src={product.cardImageUrl || product.image}
               alt=""
               fill
               unoptimized

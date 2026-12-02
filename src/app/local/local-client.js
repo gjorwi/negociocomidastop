@@ -35,10 +35,22 @@ export default function BusinessProfileClient() {
   );
 }
 
+function toDraft(business) {
+  return {
+    ...business,
+    coverImage: "",
+    logoImage: "",
+    coverImageLegacy: business.coverImage || "",
+    logoImageLegacy: business.logoImage || "",
+    coverImageRemoved: false,
+    logoImageRemoved: false,
+  };
+}
+
 function ProfileForm({ business, updateBusiness }) {
-  const [draft, setDraft] = useState(() => ({ ...business }));
+  const [draft, setDraft] = useState(() => toDraft(business));
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
-    JSON.stringify(business),
+    JSON.stringify(toDraft(business)),
   );
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -116,7 +128,13 @@ function ProfileForm({ business, updateBusiness }) {
     setImageError("");
     try {
       const image = await compressImage(file);
-      updateDraft("coverImage", image);
+      setDraft((current) => ({
+        ...current,
+        coverImage: image,
+        coverImageUrl: "",
+        coverImageLegacy: "",
+        coverImageRemoved: false,
+      }));
     } catch (error) {
       setImageError(error.message);
     }
@@ -129,7 +147,13 @@ function ProfileForm({ business, updateBusiness }) {
     setLogoError("");
     try {
       const image = await compressImage(file);
-      updateDraft("logoImage", image);
+      setDraft((current) => ({
+        ...current,
+        logoImage: image,
+        logoImageUrl: "",
+        logoImageLegacy: "",
+        logoImageRemoved: false,
+      }));
     } catch (error) {
       setLogoError(error.message);
     }
@@ -143,9 +167,28 @@ function ProfileForm({ business, updateBusiness }) {
       return Number.isFinite(numeric) ? numeric : null;
     };
 
+    const {
+      coverImage,
+      logoImage,
+      coverImageUrl,
+      coverCardUrl,
+      logoImageUrl,
+      coverImageLegacy,
+      logoImageLegacy,
+      coverImageRemoved,
+      logoImageRemoved,
+      ...rest
+    } = draft;
+    const imagePayload = {};
+    if (coverImage) imagePayload.coverImage = coverImage;
+    else if (coverImageRemoved) imagePayload.coverImage = "";
+    if (logoImage) imagePayload.logoImage = logoImage;
+    else if (logoImageRemoved) imagePayload.logoImage = "";
+
     try {
-      await updateBusiness({
-        ...draft,
+      const payload = await updateBusiness({
+        ...rest,
+        ...imagePayload,
         hasDelivery: deliveryEnabled,
         deliveryShortFee: deliveryEnabled
           ? toOptionalNumber(draft.deliveryShortFee)
@@ -157,7 +200,29 @@ function ProfileForm({ business, updateBusiness }) {
           ? toOptionalNumber(draft.freeDeliveryFrom)
           : null,
       });
-      setSavedSnapshot(JSON.stringify(draft));
+      const savedBusiness = payload?.business;
+      const nextDraft = {
+        ...draft,
+        coverImage: "",
+        logoImage: "",
+        coverImageLegacy: savedBusiness
+          ? savedBusiness.coverImage || ""
+          : coverImageLegacy,
+        logoImageLegacy: savedBusiness
+          ? savedBusiness.logoImage || ""
+          : logoImageLegacy,
+        coverImageRemoved: false,
+        logoImageRemoved: false,
+        ...(savedBusiness
+          ? {
+              coverImageUrl: savedBusiness.coverImageUrl || "",
+              coverCardUrl: savedBusiness.coverCardUrl || "",
+              logoImageUrl: savedBusiness.logoImageUrl || "",
+            }
+          : {}),
+      };
+      setDraft(nextDraft);
+      setSavedSnapshot(JSON.stringify(nextDraft));
       setSaved(true);
       setSaveError("");
     } catch (error) {
@@ -245,10 +310,14 @@ function ProfileForm({ business, updateBusiness }) {
         <p className="mt-1 text-xs leading-5 text-muted">
           Es la imagen principal que ven los clientes al abrir tu ficha.
         </p>
-        {draft.coverImage ? (
+        {draft.coverImage || draft.coverImageUrl || draft.coverImageLegacy ? (
           <div className="relative mt-3 h-48 overflow-hidden rounded-[20px] bg-accent-tint sm:h-60">
             <Image
-              src={draft.coverImage}
+              src={
+                draft.coverImage ||
+                draft.coverImageUrl ||
+                draft.coverImageLegacy
+              }
               alt={`Portada de ${draft.name}`}
               fill
               unoptimized
@@ -257,7 +326,15 @@ function ProfileForm({ business, updateBusiness }) {
             />
             <button
               type="button"
-              onClick={() => updateDraft("coverImage", "")}
+              onClick={() =>
+                setDraft((current) => ({
+                  ...current,
+                  coverImage: "",
+                  coverImageUrl: "",
+                  coverImageLegacy: "",
+                  coverImageRemoved: true,
+                }))
+              }
               aria-label="Quitar foto de portada"
               className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-md"
             >
@@ -276,7 +353,7 @@ function ProfileForm({ business, updateBusiness }) {
             />
           </label>
         )}
-        {draft.coverImage ? (
+        {draft.coverImage || draft.coverImageUrl || draft.coverImageLegacy ? (
           <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-accent hover:underline">
             Cambiar foto
             <input
@@ -301,10 +378,14 @@ function ProfileForm({ business, updateBusiness }) {
           destacadas. Usa una imagen cuadrada.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          {draft.logoImage ? (
+          {draft.logoImage || draft.logoImageUrl || draft.logoImageLegacy ? (
             <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full bg-accent-tint ring-4 ring-beige">
               <Image
-                src={draft.logoImage}
+                src={
+                  draft.logoImage ||
+                  draft.logoImageUrl ||
+                  draft.logoImageLegacy
+                }
                 alt={`Logo de ${draft.name}`}
                 width={96}
                 height={96}
@@ -320,7 +401,9 @@ function ProfileForm({ business, updateBusiness }) {
           <div className="flex flex-col items-start gap-2">
             <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-beige px-4 text-xs font-semibold text-ink transition hover:bg-[#ebe0d4]">
               <Camera className="h-4 w-4 text-accent" aria-hidden="true" />
-              {draft.logoImage ? "Cambiar logo" : "Subir logo"}
+              {draft.logoImage || draft.logoImageUrl || draft.logoImageLegacy
+                ? "Cambiar logo"
+                : "Subir logo"}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -328,10 +411,18 @@ function ProfileForm({ business, updateBusiness }) {
                 className="sr-only"
               />
             </label>
-            {draft.logoImage ? (
+            {draft.logoImage || draft.logoImageUrl || draft.logoImageLegacy ? (
               <button
                 type="button"
-                onClick={() => updateDraft("logoImage", "")}
+                onClick={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    logoImage: "",
+                    logoImageUrl: "",
+                    logoImageLegacy: "",
+                    logoImageRemoved: true,
+                  }))
+                }
                 className="text-xs font-semibold text-accent hover:underline"
               >
                 Quitar logo

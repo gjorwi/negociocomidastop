@@ -24,7 +24,7 @@ function productPayload(product) {
     prices: product.prices,
     categoryKey: product.categoryKey || product.categoryId,
     emoji: product.emoji,
-    image: product.image || '',
+    ...(product.image ? { image: product.image } : {}),
     isAvailable: product.isAvailable,
     isActive: product.isActive,
   };
@@ -45,7 +45,6 @@ export function BusinessProvider({ children }) {
       business: data?.business || null,
       products: data?.products || [],
       categories: data?.categories || [],
-      limits: data?.limits || { maxProducts: 5 },
       metrics: data?.metrics
         ? { ...data.metrics, categoryScores: data.metrics.categories || [] }
         : emptyMetrics,
@@ -53,11 +52,12 @@ export function BusinessProvider({ children }) {
       error,
       refresh,
       updateBusiness: async (changes) => {
-        await apiFetch("/business/me", {
+        const payload = await apiFetch("/business/me", {
           method: "PUT",
           body: JSON.stringify(changes),
         });
         await refresh();
+        return payload;
       },
       updateProduct: async (id, changes) => {
         const payload = await apiFetch(`/business/me/products/${id}`, {
@@ -69,7 +69,11 @@ export function BusinessProvider({ children }) {
             ...(changes.prices !== undefined && { prices: changes.prices }),
           }),
         });
-        if (changes.image && !payload.product?.image) {
+        if (
+          changes.image &&
+          !payload.product?.imageUrl &&
+          !payload.product?.image
+        ) {
           throw new Error(
             "La API no guardó la imagen. Verifica que la API esté actualizada y vuelve a intentarlo.",
           );
@@ -81,7 +85,11 @@ export function BusinessProvider({ children }) {
           method: "POST",
           body: JSON.stringify(productPayload(product)),
         });
-        if (product.image && !payload.product?.image) {
+        if (
+          product.image &&
+          !payload.product?.imageUrl &&
+          !payload.product?.image
+        ) {
           throw new Error(
             "La API no guardó la imagen. Verifica que la API esté actualizada y vuelve a intentarlo.",
           );

@@ -26,6 +26,8 @@ function emptyDraft() {
     categoryId: "hamburguesas",
     emoji: "🍔",
     image: "",
+    imageUrl: "",
+    imageRemoved: false,
     isAvailable: true,
     isActive: true,
   };
@@ -54,7 +56,10 @@ function productToDraft(product) {
     priceLarge: priceInputValue(Number(prices.large)),
     categoryId: product?.categoryId || "hamburguesas",
     emoji: product?.emoji || "🍔",
-    image: product?.image || "",
+    image: "",
+    imageUrl:
+      product?.imageUrl || product?.cardImageUrl || product?.image || "",
+    imageRemoved: false,
     isAvailable: product?.isAvailable !== false,
     isActive: product?.isActive !== false,
   };
@@ -88,7 +93,12 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
     setImageError("");
     try {
       const image = await compressImage(file);
-      updateDraft("image", image);
+      setDraft((current) => ({
+        ...current,
+        image,
+        imageUrl: "",
+        imageRemoved: false,
+      }));
     } catch (imageLoadError) {
       setImageError(imageLoadError.message);
     }
@@ -134,13 +144,19 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
       ...Object.values(prices).filter((value) => value !== null),
     );
 
+    const imagePayload = draft.image
+      ? { image: draft.image }
+      : draft.imageRemoved
+        ? { image: "" }
+        : {};
+
     try {
       await onSave({
         name: draft.name.trim(),
         description: draft.description.trim(),
         categoryId: draft.categoryId,
         emoji: draft.emoji || "🍽️",
-        image: draft.image,
+        ...imagePayload,
         isAvailable: draft.isAvailable,
         isActive: draft.isActive,
         prices,
@@ -246,10 +262,10 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
               Se optimiza antes de guardarse. Si no agregas foto, se usa el
               emoji del plato.
             </p>
-            {draft.image ? (
+            {draft.image || draft.imageUrl ? (
               <div className="relative mt-2 h-40 overflow-hidden rounded-[20px] bg-amber-tint">
                 <Image
-                  src={draft.image}
+                  src={draft.image || draft.imageUrl}
                   alt="Vista previa del plato"
                   fill
                   unoptimized
@@ -258,7 +274,14 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
                 />
                 <button
                   type="button"
-                  onClick={() => updateDraft("image", "")}
+                  onClick={() => {
+                    setDraft((current) => ({
+                      ...current,
+                      image: "",
+                      imageUrl: "",
+                      imageRemoved: true,
+                    }));
+                  }}
                   aria-label="Quitar foto del plato"
                   className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink shadow-md"
                 >
@@ -339,7 +362,6 @@ export default function MenuClient() {
     business,
     products,
     categories,
-    limits,
     updateProduct,
     addProduct,
     deleteProduct,
@@ -365,8 +387,6 @@ export default function MenuClient() {
   const availableCount = products.filter(
     (product) => product.isActive && product.isAvailable,
   ).length;
-  const maxProducts = limits?.maxProducts ?? 5;
-  const limitReached = activeCount >= maxProducts;
 
   const saveProduct = async (draft) => {
     if (modal?.mode === "edit") {
@@ -402,28 +422,13 @@ export default function MenuClient() {
         <Button
           type="button"
           onClick={() => setModal({ mode: "new", product: null })}
-          disabled={limitReached}
-          title={
-            limitReached
-              ? `Límite de ${maxProducts} platos activos alcanzado`
-              : "Agregar un plato"
-          }
+          title="Agregar un plato"
           className="ml-auto"
         >
           <Plus className="h-4 w-4" />
           Plato
         </Button>
       </section>
-
-      <p
-        className={`mt-2 text-xs leading-5 ${
-          limitReached ? "font-semibold text-accent" : "text-muted"
-        }`}
-      >
-        {limitReached
-          ? `Llegaste al límite de ${maxProducts} platos activos. Oculta uno para agregar otro; el plato nuevo empezará sin puntuación.`
-          : `Puedes tener hasta ${maxProducts} platos activos. Al llegar al límite, oculta uno para agregar otro; el nuevo empezará sin puntuación.`}
-      </p>
 
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
         <button
