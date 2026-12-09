@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 import {
+  Calculator,
   Check,
   Gift,
   MapPin,
@@ -33,6 +34,53 @@ const emptyForm = {
   availableUntil: "",
   status: "active",
 };
+
+const suggestedCostBands = [
+  {
+    maxDiscount: 10,
+    label: "Hasta 10%",
+    points: "30 – 60",
+    midpoint: 45,
+    note: "Prueba inicial o beneficio frecuente.",
+  },
+  {
+    maxDiscount: 20,
+    label: "11% – 20%",
+    points: "60 – 120",
+    midpoint: 90,
+    note: "Buen equilibrio para clientes recurrentes.",
+  },
+  {
+    maxDiscount: 30,
+    label: "21% – 30%",
+    points: "120 – 180",
+    midpoint: 150,
+    note: "Beneficio atractivo sin ceder demasiado margen.",
+  },
+  {
+    maxDiscount: 50,
+    label: "31% – 50%",
+    points: "180 – 300",
+    midpoint: 240,
+    note: "Promoción fuerte o producto de alto valor.",
+  },
+  {
+    maxDiscount: 100,
+    label: "Más de 50%",
+    points: "300 – 500",
+    midpoint: 400,
+    note: "Beneficio premium o de temporada.",
+  },
+];
+
+function suggestedBandForDiscount(value) {
+  const discount = Number(value);
+  if (!Number.isFinite(discount) || discount <= 0) return null;
+  return (
+    suggestedCostBands.find((band) => discount <= band.maxDiscount) ||
+    suggestedCostBands[suggestedCostBands.length - 1]
+  );
+}
 
 function toDateInput(value) {
   if (!value) return "";
@@ -76,6 +124,7 @@ export default function CouponsBusinessClient() {
   const { mutate } = useSWRConfig();
   const [tab, setTab] = useState("coupons");
   const [form, setForm] = useState(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -108,6 +157,9 @@ export default function CouponsBusinessClient() {
       ),
     [purchases],
   );
+  const suggestedBand = form
+    ? suggestedBandForDiscount(form.discountPercent)
+    : null;
 
   const openForm = (coupon = null) => {
     setError("");
@@ -287,10 +339,20 @@ export default function CouponsBusinessClient() {
                 adquirirse.
               </p>
             </div>
-            <Button type="button" onClick={() => openForm()}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Nuevo cupón
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setGuideOpen(true)}
+              >
+                <Calculator className="h-4 w-4" aria-hidden="true" />
+                Guía de costos sugeridos
+              </Button>
+              <Button type="button" onClick={() => openForm()}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Nuevo cupón
+              </Button>
+            </div>
           </div>
 
           {form ? (
@@ -610,6 +672,144 @@ export default function CouponsBusinessClient() {
           )}
         </section>
       )}
+
+      {guideOpen ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-sm">
+          <button
+            type="button"
+            aria-label="Cerrar guía de costos"
+            onClick={() => setGuideOpen(false)}
+            className="absolute inset-0"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="coupon-cost-guide-title"
+            className="relative z-10 max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+                  Herramienta de fidelización
+                </p>
+                <h2
+                  id="coupon-cost-guide-title"
+                  className="mt-1 font-display text-2xl tracking-[-0.03em] text-ink"
+                >
+                  Guía de costos sugeridos
+                </h2>
+                <p className="mt-1 text-sm leading-5 text-muted">
+                  Referencia para elegir cuántos puntos cobrar según el
+                  descuento del cupón.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGuideOpen(false)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft text-muted hover:text-ink"
+                aria-label="Cerrar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-2">
+              {suggestedCostBands.map((band) => (
+                <div
+                  key={band.label}
+                  className="rounded-2xl border border-line p-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-ink">
+                      {band.label}
+                    </p>
+                    <p className="shrink-0 text-sm font-semibold text-accent">
+                      {band.points} pts
+                    </p>
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-muted">
+                    {band.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 rounded-2xl bg-soft p-4 text-xs leading-5 text-muted">
+              <p className="font-semibold text-ink">Fórmula rápida</p>
+              <p className="mt-1">
+                Puntos sugeridos ≈ (precio del producto × % de descuento) × 30
+                a 40.
+              </p>
+              <p className="mt-1">
+                Ejemplo: un producto de $10 con 20% de descuento deja $2 de
+                beneficio → entre 60 y 80 puntos.
+              </p>
+            </div>
+
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div className="rounded-2xl border border-line p-3">
+                <p className="text-xs font-semibold text-ink">
+                  Para atraer clientes
+                </p>
+                <p className="mt-1 text-[11px] leading-5 text-muted">
+                  Usa la parte baja del rango y una validez corta.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-line p-3">
+                <p className="text-xs font-semibold text-ink">
+                  Para beneficios premium
+                </p>
+                <p className="mt-1 text-[11px] leading-5 text-muted">
+                  Usa la parte alta del rango y limita el stock.
+                </p>
+              </div>
+            </div>
+
+            {form ? (
+              <div className="mt-4 rounded-2xl border border-accent/30 bg-accent-tint/40 p-4">
+                {suggestedBand ? (
+                  <>
+                    <p className="text-sm font-semibold text-ink">
+                      Para el cupón actual ({form.discountPercent}% de
+                      descuento)
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted">
+                      Rango sugerido:{" "}
+                      <strong className="text-ink">
+                        {suggestedBand.points} puntos
+                      </strong>
+                      .
+                    </p>
+                    <Button
+                      type="button"
+                      className="mt-3"
+                      onClick={() => {
+                        setForm((current) => ({
+                          ...current,
+                          pointsCost: String(suggestedBand.midpoint),
+                        }));
+                        setGuideOpen(false);
+                      }}
+                    >
+                      Aplicar costo sugerido ({suggestedBand.midpoint} pts)
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-xs leading-5 text-muted">
+                    Escribe un descuento mayor a 0 en el formulario para ver una
+                    recomendación personalizada.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="mt-4 text-xs leading-5 text-muted">
+                Abre “Nuevo cupón” o edita uno existente para aplicar una
+                sugerencia directamente al costo.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

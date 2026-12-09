@@ -92,7 +92,7 @@ export function AppShell({ children }) {
 
           <nav
             aria-label="Navegación del negocio"
-            className="hidden items-center gap-1 md:flex"
+            className="hidden min-w-0 items-center gap-1 lg:flex"
           >
             {navigation.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
@@ -113,11 +113,11 @@ export function AppShell({ children }) {
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
-            <span className="hidden max-w-[180px] truncate text-xs font-medium text-muted sm:block">
+          <div className="flex min-w-0 shrink-0 items-center gap-2">
+            <span className="hidden max-w-[160px] truncate text-xs font-medium text-muted xl:block">
               {business?.name || user.name}
             </span>
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-beige text-xs font-bold text-accent">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-beige text-xs font-bold text-accent">
               {String(business?.name || user.name)
                 .split(" ")
                 .slice(0, 2)
@@ -128,7 +128,7 @@ export function AppShell({ children }) {
             <button
               type="button"
               onClick={logout}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-beige hover:text-ink"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-beige hover:text-ink"
               aria-label="Cerrar sesión"
             >
               <LogOut className="h-4 w-4" />
@@ -137,13 +137,13 @@ export function AppShell({ children }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 md:pb-14">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:pb-14">
         {children}
       </main>
 
       <nav
         aria-label="Navegación inferior del negocio"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white px-2 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 lg:hidden"
       >
         <div className="mx-auto flex max-w-lg items-stretch justify-between gap-1">
           {navigation.map(({ href, label, icon: Icon }) => {
