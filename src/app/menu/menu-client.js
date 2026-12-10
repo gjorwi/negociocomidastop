@@ -15,67 +15,6 @@ import {
 import { useBusiness } from "@/components/business-provider";
 import { compressImage } from "@/lib/image";
 
-const subcategorySuggestions = {
-  hamburguesas: ["Smash", "Clásica", "Pollo", "Mixta", "Doble", "Vegetariana"],
-  perros: ["Clásico", "Especial", "Con papas", "Doble", "Mixto"],
-  arepas: ["Asada", "Rellena", "Reina pepiada", "Pelúa", "Mixta"],
-  pizzas: [
-    "Margarita",
-    "Pepperoni",
-    "Cuatro quesos",
-    "Vegetariana",
-    "Carnívora",
-    "Napolitana",
-  ],
-  empanadas: ["Carne", "Pollo", "Queso", "Mixta", "Verduras"],
-  enrollados: ["Pollo", "Carne", "Mixto", "Vegetariano"],
-  salchipapas: ["Clásica", "Especial", "Con queso", "Mixta"],
-  "pollo-frito": ["Ala", "Muslo", "Pechuga", "Combo", "Picante"],
-  "pollo-asado": ["Entero", "Medio", "Cuarto", "Combo"],
-  "entradas-acompanantes": [
-    "Papas fritas",
-    "Tequeños",
-    "Aros de cebolla",
-    "Ensalada",
-    "Yuca",
-    "Plátano",
-    "Nuggets",
-  ],
-  sushi: ["Maki", "Nigiri", "Sashimi", "Roll", "Temaki", "Combo"],
-  sopas: ["Pollo", "Carne", "Mariscos", "Verduras", "Criolla"],
-  pastas: [
-    "Alfredo",
-    "Boloñesa",
-    "Carbonara",
-    "Pesto",
-    "Mariscos",
-    "Lasaña",
-  ],
-  mariscos: ["Camarones", "Pescado", "Cangrejo", "Pulpo", "Mixto"],
-  carnes: ["Parrilla", "Churrasco", "Costillas", "Punta trasera", "Mixta"],
-  "comida-criolla": [
-    "Pabellón",
-    "Asado negro",
-    "Pollo guisado",
-    "Pescado frito",
-    "Sopa",
-  ],
-  "comida-china": [
-    "Arroz frito",
-    "Chop suey",
-    "Pollo agridulce",
-    "Wantán",
-    "Combo",
-  ],
-  "comida-arabe": ["Shawarma", "Kebab", "Falafel", "Hummus", "Combo"],
-  alitas: ["BBQ", "Búfalo", "Picante", "Miel mostaza", "Combo"],
-  sandwiches: ["Pollo", "Jamón y queso", "Mixto", "Vegetariano", "Club"],
-  ensaladas: ["César", "Pollo", "Atún", "Vegetariana", "Frutas"],
-  postres: ["Torta", "Helado", "Brownie", "Flan", "Dulce"],
-  bebidas: ["Jugo natural", "Refresco", "Café", "Té", "Agua"],
-  cafeteria: ["Café", "Capuchino", "Desayuno", "Tostada", "Jugo"],
-};
-
 function emptyDraft() {
   return {
     name: "",
@@ -85,7 +24,6 @@ function emptyDraft() {
     priceMedium: "",
     priceLarge: "",
     categoryId: "hamburguesas",
-    subcategories: [],
     emoji: "🍔",
     image: "",
     imageUrl: "",
@@ -117,9 +55,6 @@ function productToDraft(product) {
     priceMedium: priceInputValue(Number(prices.medium)),
     priceLarge: priceInputValue(Number(prices.large)),
     categoryId: product?.categoryId || "hamburguesas",
-    subcategories: Array.isArray(product?.subcategories)
-      ? product.subcategories
-      : [],
     emoji: product?.emoji || "🍔",
     image: "",
     imageUrl:
@@ -147,51 +82,9 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
   );
   const [error, setError] = useState("");
   const [imageError, setImageError] = useState("");
-  const [subcategoryInput, setSubcategoryInput] = useState("");
 
   const updateDraft = (key, value) =>
     setDraft((current) => ({ ...current, [key]: value }));
-
-  const toggleSubcategory = (tag) => {
-    setDraft((current) => {
-      const exists = current.subcategories.includes(tag);
-      return {
-        ...current,
-        subcategories: exists
-          ? current.subcategories.filter((item) => item !== tag)
-          : [...current.subcategories, tag].slice(0, 8),
-      };
-    });
-  };
-
-  const addSubcategory = () => {
-    const text = subcategoryInput.trim().replace(/\s+/g, " ");
-    if (!text) return;
-    if (
-      draft.subcategories.some(
-        (item) => item.toLowerCase() === text.toLowerCase(),
-      )
-    ) {
-      setSubcategoryInput("");
-      return;
-    }
-    if (draft.subcategories.length >= 8) {
-      setError("Puedes agregar hasta 8 subcategorías por plato.");
-      return;
-    }
-    setDraft((current) => ({
-      ...current,
-      subcategories: [...current.subcategories, text.slice(0, 40)],
-    }));
-    setSubcategoryInput("");
-  };
-
-  const removeSubcategory = (tag) => {
-    setDraft((current) => ({
-      ...current,
-      subcategories: current.subcategories.filter((item) => item !== tag),
-    }));
-  };
 
   const onImageChange = async (event) => {
     const file = event.target.files?.[0];
@@ -262,7 +155,6 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
         name: draft.name.trim(),
         description: draft.description.trim(),
         categoryId: draft.categoryId,
-        subcategories: draft.subcategories,
         emoji: draft.emoji || "🍽️",
         ...imagePayload,
         isAvailable: draft.isAvailable,
@@ -274,8 +166,6 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
       setError(saveError.message || "No se pudo guardar el plato.");
     }
   };
-
-  const suggestions = subcategorySuggestions[draft.categoryId] || [];
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/50 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] backdrop-blur-sm">
@@ -365,81 +255,6 @@ function ProductModal({ mode, product, categories, onClose, onSave }) {
               </option>
             ))}
           </Select>
-
-          <div className="rounded-2xl border border-line bg-soft p-3">
-            <p className="text-sm font-semibold text-ink">
-              Subcategorías / etiquetas
-            </p>
-            <p className="mt-0.5 text-[11px] leading-4 text-muted">
-              Opcional. Agrega variantes o características del plato. Se guardan
-              como etiquetas de la categoría principal.
-            </p>
-            {suggestions.length ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {suggestions.map((tag) => {
-                  const selected = draft.subcategories.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => toggleSubcategory(tag)}
-                      aria-pressed={selected}
-                      className={`inline-flex min-h-8 items-center rounded-full border px-2.5 text-[11px] font-semibold transition ${
-                        selected
-                          ? "border-accent bg-accent text-white"
-                          : "border-line bg-white text-ink hover:border-accent/40"
-                      }`}
-                    >
-                      {selected ? "✓ " : ""}
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-            <div className="mt-2 flex gap-2">
-              <input
-                value={subcategoryInput}
-                onChange={(event) => setSubcategoryInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    addSubcategory();
-                  }
-                }}
-                placeholder="Otra subcategoría"
-                className="min-h-10 min-w-0 flex-1 rounded-full border border-line bg-white px-3 text-xs text-ink outline-none focus:border-accent/60"
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={addSubcategory}
-                disabled={!subcategoryInput.trim()}
-              >
-                Agregar
-              </Button>
-            </div>
-            {draft.subcategories.length ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {draft.subcategories.map((tag) => (
-                  <span
-                    key={tag}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-ink shadow-sm"
-                  >
-                    {tag}
-                    <button
-                      type="button"
-                      onClick={() => removeSubcategory(tag)}
-                      aria-label={`Quitar ${tag}`}
-                      className="text-muted hover:text-accent"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </div>
 
           <div>
             <p className="text-sm font-semibold text-ink">Foto del plato</p>

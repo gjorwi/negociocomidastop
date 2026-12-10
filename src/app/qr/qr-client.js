@@ -306,8 +306,8 @@ export default function QrClient() {
             </h2>
             <p className="mt-1 text-xs leading-5 text-muted">
               Para negocios sin local físico. Genera un código por pedido y
-              envíalo por WhatsApp al cliente para que pueda validar su visita y
-              votar.
+              envíalo por WhatsApp al cliente. Podrá abrir el enlace o escribir
+              el código en el escáner para validar su visita y votar.
             </p>
           </div>
         </div>

@@ -27,6 +27,7 @@ const emptyForm = {
   businessName: "",
   categoryKey: "",
   categoryOther: "",
+  hasPhysicalLocation: null,
   hasDelivery: null,
   municipality: "",
   parish: "",
@@ -161,7 +162,10 @@ export default function RegistroClient() {
     ) {
       return 'Escribe el tipo de negocio en la opción "Otro".';
     }
-    if (form.hasDelivery === null) {
+    if (form.hasPhysicalLocation === null) {
+      return "Indica si el negocio tiene un local físico abierto al público.";
+    }
+    if (form.hasPhysicalLocation && form.hasDelivery === null) {
       return "Indica si el negocio ofrece servicio de delivery.";
     }
     if (!coverImage) {
@@ -198,7 +202,8 @@ export default function RegistroClient() {
         categoryKey: form.categoryKey,
         categoryOther:
           form.categoryKey === OTHER_CATEGORY ? form.categoryOther.trim() : "",
-        hasDelivery: form.hasDelivery,
+        hasPhysicalLocation: form.hasPhysicalLocation,
+        hasDelivery: form.hasPhysicalLocation ? form.hasDelivery : true,
         municipality: form.municipality.trim(),
         parish: form.parish.trim(),
         sector: form.sector.trim(),
@@ -361,31 +366,77 @@ export default function RegistroClient() {
 
           <div>
             <p className="text-sm font-semibold text-ink">
-              ¿Ofrece servicio de delivery?
+              ¿Tienes un local físico abierto al público?
               <span className="ml-1 text-accent" aria-hidden="true">
                 *
               </span>
             </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-muted">
+              Si no tienes local, indícanos igual dónde se prepara la comida.
+            </p>
             <div
               role="radiogroup"
-              aria-label="¿Ofrece servicio de delivery?"
+              aria-label="¿Tienes un local físico abierto al público?"
               aria-required="true"
               className="mt-1.5 flex gap-2"
             >
               <ChoiceButton
-                selected={form.hasDelivery === true}
-                onClick={() => set("hasDelivery", true)}
+                selected={form.hasPhysicalLocation === true}
+                onClick={() => set("hasPhysicalLocation", true)}
               >
-                Sí, hace delivery
+                Sí, tengo local
               </ChoiceButton>
               <ChoiceButton
-                selected={form.hasDelivery === false}
-                onClick={() => set("hasDelivery", false)}
+                selected={form.hasPhysicalLocation === false}
+                onClick={() =>
+                  setForm((current) => ({
+                    ...current,
+                    hasPhysicalLocation: false,
+                    hasDelivery: true,
+                  }))
+                }
               >
-                No, sin delivery
+                No, solo delivery
               </ChoiceButton>
             </div>
           </div>
+
+          {form.hasPhysicalLocation === true ? (
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                ¿Ofrece servicio de delivery?
+                <span className="ml-1 text-accent" aria-hidden="true">
+                  *
+                </span>
+              </p>
+              <div
+                role="radiogroup"
+                aria-label="¿Ofrece servicio de delivery?"
+                aria-required="true"
+                className="mt-1.5 flex gap-2"
+              >
+                <ChoiceButton
+                  selected={form.hasDelivery === true}
+                  onClick={() => set("hasDelivery", true)}
+                >
+                  Sí, hace delivery
+                </ChoiceButton>
+                <ChoiceButton
+                  selected={form.hasDelivery === false}
+                  onClick={() => set("hasDelivery", false)}
+                >
+                  No, sin delivery
+                </ChoiceButton>
+              </div>
+            </div>
+          ) : null}
+
+          {form.hasPhysicalLocation === false ? (
+            <p className="rounded-2xl bg-amber-tint p-3 text-[11px] leading-4 text-[#6a4700]">
+              Solo delivery: los votos se validarán con un código de entrega.
+              La ubicación que indiques se usará como base de preparación.
+            </p>
+          ) : null}
 
           <div>
             <p className="text-sm font-semibold text-ink">
@@ -461,7 +512,10 @@ export default function RegistroClient() {
 
         <section className="space-y-4 rounded-[24px] bg-white p-4 shadow-sm sm:p-5">
           <h2 className="font-display text-xl tracking-[-0.03em] text-ink">
-            Ubicación <span className="text-accent" aria-hidden="true">*</span>
+            {form.hasPhysicalLocation === false
+              ? "Ubicación de la base o cocina"
+              : "Ubicación"}{" "}
+            <span className="text-accent" aria-hidden="true">*</span>
           </h2>
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -504,7 +558,9 @@ export default function RegistroClient() {
               {locating ? "Obteniendo ubicación…" : "Usar mi ubicación actual"}
             </button>
             <p className="text-[11px] leading-4 text-muted">
-              Toca el mapa o arrastra el marcador para ajustar la ubicación.
+              {form.hasPhysicalLocation === false
+                ? "Marca dónde se prepara la comida. No se mostrará como local abierto al público."
+                : "Toca el mapa o arrastra el marcador para ajustar la ubicación."}
             </p>
           </div>
 
@@ -515,18 +571,27 @@ export default function RegistroClient() {
 
           {form.location ? (
             <p className="text-[11px] font-semibold text-open">
-              Ubicación marcada: {form.location.lat.toFixed(5)},{" "}
+              {form.hasPhysicalLocation === false
+                ? "Base marcada"
+                : "Ubicación marcada"}
+              : {form.location.lat.toFixed(5)},{" "}
               {form.location.lng.toFixed(5)}
             </p>
           ) : null}
 
           <Field
-            label="Dirección"
+            label={
+              form.hasPhysicalLocation === false
+                ? "Dirección de la base"
+                : "Dirección"
+            }
             required
             helper={
               addressLoading
                 ? "Buscando la dirección del punto marcado…"
-                : "Se completa desde el mapa. Puedes editarla."
+                : form.hasPhysicalLocation === false
+                  ? "Se completa desde el mapa. Puedes editarla. No se mostrará públicamente."
+                  : "Se completa desde el mapa. Puedes editarla."
             }
           >
             <input

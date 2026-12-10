@@ -17,6 +17,7 @@ import { reverseGeocode } from "@/lib/geo";
 
 export default function BusinessProfileClient() {
   const { business, updateBusiness } = useBusiness();
+  const isPhysical = business?.hasPhysicalLocation !== false;
 
   if (!business) {
     return (
@@ -528,8 +529,12 @@ function ProfileForm({ business, updateBusiness }) {
         </div>
 
         <SectionTitle
-          title="Ubicación"
-          description="Marca el punto exacto del local para la ficha pública y la validación del QR."
+          title={isPhysical ? "Ubicación" : "Ubicación de la base o cocina"}
+          description={
+            isPhysical
+              ? "Marca el punto exacto del local para la ficha pública y la validación del QR."
+              : "Marca dónde se prepara la comida. No se mostrará como local abierto al público."
+          }
         />
         <div className="space-y-4 rounded-[24px] bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -543,7 +548,9 @@ function ProfileForm({ business, updateBusiness }) {
               {locating ? "Obteniendo ubicación…" : "Usar mi ubicación actual"}
             </button>
             <p className="text-[11px] leading-4 text-muted">
-              Toca el mapa o arrastra el marcador para ajustar la ubicación.
+              {isPhysical
+                ? "Toca el mapa o arrastra el marcador para ajustar la ubicación."
+                : "Marca la ubicación donde se prepara la comida. No se usará para validar votos por GPS."}
             </p>
           </div>
 
@@ -554,13 +561,14 @@ function ProfileForm({ business, updateBusiness }) {
 
           {hasLocation ? (
             <p className="text-[11px] font-semibold text-open">
-              Ubicación marcada: {draft.location.lat.toFixed(5)},{" "}
-              {draft.location.lng.toFixed(5)}
+              {isPhysical ? "Ubicación marcada" : "Base marcada"}:{" "}
+              {draft.location.lat.toFixed(5)}, {draft.location.lng.toFixed(5)}
             </p>
           ) : (
             <p className="rounded-2xl bg-amber-tint p-3 text-[11px] font-semibold leading-4 text-[#6a4700]">
-              Aún no hay una ubicación marcada. Sin ella, los clientes no podrán
-              validar el escaneo del QR.
+              {isPhysical
+                ? "Aún no hay una ubicación marcada. Sin ella, los clientes no podrán validar el escaneo del QR."
+                : "Aún no hay una ubicación marcada. Indícanos dónde se prepara la comida."}
             </p>
           )}
 
