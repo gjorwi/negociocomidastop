@@ -44,3 +44,10 @@ export async function login(email, password) {
     body: JSON.stringify({ email, password }),
   });
 }
+
+export async function submitBusinessRequest(data) {
+  return apiFetch("/business-requests", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}

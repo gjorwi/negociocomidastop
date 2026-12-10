@@ -30,7 +30,7 @@ export function AppShell({ children }) {
   const pathname = usePathname();
   const { user, business, ready, logout } = useAuth();
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/registro") {
     return <main className="min-h-dvh">{children}</main>;
   }
 
@@ -61,6 +61,12 @@ export function AppShell({ children }) {
             className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-white"
           >
             Ir a iniciar sesión
+          </Link>
+          <Link
+            href="/registro"
+            className="mt-3 inline-flex items-center justify-center text-sm font-semibold text-accent hover:underline"
+          >
+            Registrar mi negocio
           </Link>
         </div>
       </div>

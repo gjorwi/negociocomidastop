@@ -4,10 +4,13 @@ Panel de negocios en Next.js, JavaScript y Tailwind CSS, conectado exclusivament
 
 ## Incluye
 
+- Página pública de registro en `/registro`, sin credenciales, con el mismo formulario de solicitud de la web de clientes.
 - Inicio de sesión con credenciales creadas al aprobar la solicitud del negocio.
 - Resumen de puntuación calculada, cobertura del menú y platos mejor puntuados.
 - Estado abierto/cerrado.
 - Administración de productos: crear, editar, ocultar y cambiar disponibilidad.
+- Categoría principal y subcategorías/etiquetas por plato, con sugerencias según la categoría.
+- Códigos de entrega para validar votos de negocios sin local físico.
 - Edición de datos públicos, dirección, referencia, contacto y horario.
 - Actualización de la ubicación del local con mapa, marcador y geocodificación de la dirección.
 - Puntuaciones y reconocimiento en modo de solo lectura.

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { Button, Field } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
@@ -102,6 +103,16 @@ export default function LoginClient() {
             {loading ? "Ingresando…" : "Entrar al panel"}
           </Button>
         </form>
+
+        <p className="mt-4 text-center text-xs leading-5 text-muted">
+          ¿Aún no tienes acceso?{" "}
+          <Link
+            href="/registro"
+            className="font-semibold text-accent hover:underline"
+          >
+            Registra tu negocio
+          </Link>
+        </p>
       </div>
     </div>
   );

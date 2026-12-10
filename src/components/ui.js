@@ -204,6 +204,19 @@ export function ProductCard({ product, category, onEdit, onToggle, onRemove }) {
         {product.name}
       </h3>
       <p className="mt-1 text-[11px] text-muted">{category?.label}</p>
+      {Array.isArray(product.subcategories) &&
+      product.subcategories.length ? (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {product.subcategories.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full bg-soft px-2 py-0.5 text-[10px] font-semibold text-muted"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      ) : null}
       <p className="mt-0.5 text-[11px] font-semibold text-ink">
         {formatPriceSummary(product) || "Sin precio"}
       </p>
