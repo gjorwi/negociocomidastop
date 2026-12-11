@@ -23,7 +23,7 @@ import { compressImage } from "@/lib/image";
 import { reverseGeocode } from "@/lib/geo";
 
 export default function BusinessProfileClient() {
-  const { business, updateBusiness } = useBusiness();
+  const { business, categories, updateBusiness } = useBusiness();
 
   if (!business) {
     return (
@@ -37,6 +37,7 @@ export default function BusinessProfileClient() {
     <ProfileForm
       key={business.id}
       business={business}
+      categories={categories}
       updateBusiness={updateBusiness}
     />
   );
@@ -45,6 +46,9 @@ export default function BusinessProfileClient() {
 function toDraft(business) {
   return {
     ...business,
+    categoryKeys: business.categoryKeys?.length
+      ? business.categoryKeys
+      : [business.categoryKey].filter(Boolean),
     coverImage: "",
     logoImage: "",
     coverImageLegacy: business.coverImage || "",
@@ -54,7 +58,7 @@ function toDraft(business) {
   };
 }
 
-function ProfileForm({ business, updateBusiness }) {
+function ProfileForm({ business, categories, updateBusiness }) {
   const [draft, setDraft] = useState(() => toDraft(business));
   const isPhysical = business.hasPhysicalLocation !== false;
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
@@ -70,6 +74,7 @@ function ProfileForm({ business, updateBusiness }) {
   const [saving, setSaving] = useState(false);
   const [coverUploading, setCoverUploading] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
+  const [savedImage, setSavedImage] = useState("");
 
   const dirty = useMemo(
     () => JSON.stringify(draft) !== savedSnapshot,
@@ -90,6 +95,21 @@ function ProfileForm({ business, updateBusiness }) {
     setSaved(false);
     setSaveError("");
     setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const toggleCategory = (key) => {
+    setSaved(false);
+    setSaveError("");
+    setDraft((current) => {
+      const active = current.categoryKeys.includes(key);
+      if (active && current.categoryKeys.length === 1) return current;
+      return {
+        ...current,
+        categoryKeys: active
+          ? current.categoryKeys.filter((item) => item !== key)
+          : [...current.categoryKeys, key],
+      };
+    });
   };
 
   const applyLocation = (point) => {
@@ -137,6 +157,7 @@ function ProfileForm({ business, updateBusiness }) {
     event.target.value = "";
     if (!file) return;
     setImageError("");
+    setSavedImage("");
     setCoverUploading(true);
     try {
       const image = await compressImage(file);
@@ -159,6 +180,7 @@ function ProfileForm({ business, updateBusiness }) {
     event.target.value = "";
     if (!file) return;
     setLogoError("");
+    setSavedImage("");
     setLogoUploading(true);
     try {
       const image = await compressImage(file);
@@ -203,6 +225,8 @@ function ProfileForm({ business, updateBusiness }) {
     else if (logoImageRemoved) imagePayload.logoImage = "";
 
     setSaving(true);
+    setImageError("");
+    setLogoError("");
     try {
       const payload = await updateBusiness({
         ...rest,
@@ -260,12 +284,25 @@ function ProfileForm({ business, updateBusiness }) {
       setDraft(nextDraft);
       setSavedSnapshot(JSON.stringify(nextDraft));
       setSaved(true);
+      setSavedImage(logoImage ? "logo" : coverImage ? "cover" : "");
       setSaveError("");
     } catch (error) {
       setSaved(false);
+      setSavedImage("");
       setSaveError(
         error.message || "No pudimos guardar los cambios. Intenta de nuevo.",
       );
+      if (logoImage) {
+        setLogoError(
+          error.message || "No se pudo subir el logo. Intenta de nuevo.",
+        );
+      }
+      if (coverImage) {
+        setImageError(
+          error.message ||
+            "No se pudo subir la foto de portada. Intenta de nuevo.",
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -346,7 +383,8 @@ function ProfileForm({ business, updateBusiness }) {
           Foto de portada
         </h2>
         <p className="mt-1 text-xs leading-5 text-muted">
-          Es la imagen principal que ven los clientes al abrir tu ficha.
+          Es la imagen principal que ven los clientes al abrir tu ficha. JPG,
+          PNG o WebP (máx. 25 MB); se optimiza automáticamente.
         </p>
         {draft.coverImage || draft.coverImageUrl || draft.coverImageLegacy ? (
           <div className="relative mt-3 h-48 overflow-hidden rounded-[20px] bg-accent-tint sm:h-60">
@@ -409,6 +447,20 @@ function ProfileForm({ business, updateBusiness }) {
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Procesando foto…
+          </p>
+        ) : saving && draft.coverImage ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Subiendo foto de portada…
+          </p>
+        ) : savedImage === "cover" ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-open">
+            <Check className="h-3.5 w-3.5" />
+            Foto de portada actualizada y publicada
+          </p>
+        ) : draft.coverImage ? (
+          <p className="mt-2 text-xs font-semibold text-muted">
+            Foto lista. Presiona «Guardar cambios» para publicarla.
           </p>
         ) : null}
       </section>
@@ -473,7 +525,9 @@ function ProfileForm({ business, updateBusiness }) {
               </button>
             ) : (
               <p className="text-[11px] leading-4 text-muted">
-                JPG, PNG o WebP. Se recorta en círculo.
+                JPG, PNG o WebP (máx. 25 MB). Se optimiza automáticamente y se
+                recorta en círculo. Los fondos transparentes se rellenan en
+                blanco.
               </p>
             )}
           </div>
@@ -485,6 +539,20 @@ function ProfileForm({ business, updateBusiness }) {
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Procesando logo…
+          </p>
+        ) : saving && draft.logoImage ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Subiendo logo…
+          </p>
+        ) : savedImage === "logo" ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-open">
+            <Check className="h-3.5 w-3.5" />
+            Logo actualizado y publicado
+          </p>
+        ) : draft.logoImage ? (
+          <p className="mt-2 text-xs font-semibold text-muted">
+            Logo listo. Presiona «Guardar cambios» para publicarlo.
           </p>
         ) : null}
       </section>
@@ -506,6 +574,63 @@ function ProfileForm({ business, updateBusiness }) {
             onChange={(value) => updateDraft("description", value)}
             multiline
           />
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              Categorías que maneja el local
+              <span className="ml-1 text-accent" aria-hidden="true">*</span>
+            </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-muted">
+              Selecciona todas las que apliquen. Se usan para los rankings y los
+              tags de tu negocio.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {categories.map((category) => {
+                const active = draft.categoryKeys.includes(category.id);
+                return (
+                  <button
+                    key={category.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleCategory(category.id)}
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+                      active
+                        ? "border-accent bg-accent text-white"
+                        : "border-line bg-soft text-ink hover:border-accent/40"
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    ) : null}
+                    {category.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-pressed={draft.categoryKeys.includes("otro")}
+                onClick={() => toggleCategory("otro")}
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+                  draft.categoryKeys.includes("otro")
+                    ? "border-accent bg-accent text-white"
+                    : "border-line bg-soft text-ink hover:border-accent/40"
+                }`}
+              >
+                {draft.categoryKeys.includes("otro") ? (
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                ) : null}
+                Otro
+              </button>
+            </div>
+            {draft.categoryKeys.includes("otro") ? (
+              <Field
+                label="Tipo de negocio"
+                value={draft.categoryOther || ""}
+                onChange={(value) => updateDraft("categoryOther", value)}
+                placeholder="Ej. Panadería, heladería, comida china"
+                helper="Se muestra en tu ficha cuando la categoría es «Otro»."
+              />
+            ) : null}
+          </div>
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-ink">

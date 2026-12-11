@@ -25,7 +25,7 @@ const OTHER_CATEGORY = "otro";
 
 const emptyForm = {
   businessName: "",
-  categoryKey: "",
+  categoryKeys: [],
   categoryOther: "",
   hasPhysicalLocation: null,
   hasDelivery: null,
@@ -82,6 +82,73 @@ function ChoiceButton({ selected, onClick, children }) {
   );
 }
 
+function CategoryPicker({ categories, selected, loading, onToggle }) {
+  return (
+    <div>
+      <p className="text-sm font-semibold text-ink">
+        Categorías que maneja el local
+        <span className="ml-1 text-accent" aria-hidden="true">
+          *
+        </span>
+      </p>
+      <p className="mt-0.5 text-[11px] leading-4 text-muted">
+        Selecciona todas las que apliquen. Con ellas se arman los rankings y los
+        tags de tu negocio. Podrás ajustarlas después desde tu perfil.
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {categories.map((category) => {
+          const active = selected.includes(category.id);
+          return (
+            <button
+              key={category.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onToggle(category.id)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+                active
+                  ? "border-accent bg-accent text-white"
+                  : "border-line bg-soft text-ink hover:border-accent/40"
+              }`}
+            >
+              {active ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+              {category.image ? (
+                <Image
+                  src={category.image}
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="h-4 w-4 shrink-0 rounded"
+                />
+              ) : null}
+              {category.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          aria-pressed={selected.includes(OTHER_CATEGORY)}
+          onClick={() => onToggle(OTHER_CATEGORY)}
+          className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+            selected.includes(OTHER_CATEGORY)
+              ? "border-accent bg-accent text-white"
+              : "border-line bg-soft text-ink hover:border-accent/40"
+          }`}
+        >
+          {selected.includes(OTHER_CATEGORY) ? (
+            <Check className="h-4 w-4" aria-hidden="true" />
+          ) : null}
+          Otro
+        </button>
+      </div>
+      {loading ? (
+        <p className="mt-2 text-xs font-semibold text-muted">
+          Cargando categorías…
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export default function RegistroClient() {
   const { data: categoriesData, isLoading: categoriesLoading } = useSWR(
     "/categories",
@@ -101,6 +168,18 @@ export default function RegistroClient() {
 
   const set = (key, value) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const toggleCategory = (key) => {
+    setForm((current) => {
+      const selected = current.categoryKeys.includes(key);
+      return {
+        ...current,
+        categoryKeys: selected
+          ? current.categoryKeys.filter((item) => item !== key)
+          : [...current.categoryKeys, key],
+      };
+    });
+  };
 
   const applyLocation = (point) => {
     set("location", point);
@@ -156,8 +235,11 @@ export default function RegistroClient() {
     const email = form.email.trim().toLowerCase();
     const whatsapp = form.whatsapp.replace(/\D/g, "");
 
+    if (!form.categoryKeys.length) {
+      return "Selecciona al menos una categoría que maneje el local.";
+    }
     if (
-      form.categoryKey === OTHER_CATEGORY &&
+      form.categoryKeys.includes(OTHER_CATEGORY) &&
       form.categoryOther.trim().length < 2
     ) {
       return 'Escribe el tipo de negocio en la opción "Otro".';
@@ -197,11 +279,16 @@ export default function RegistroClient() {
     setError("");
     setSubmitting(true);
     try {
+      const primaryCategoryKey =
+        form.categoryKeys.find((key) => key !== OTHER_CATEGORY) ||
+        OTHER_CATEGORY;
       const payload = await submitBusinessRequest({
         businessName: form.businessName.trim(),
-        categoryKey: form.categoryKey,
-        categoryOther:
-          form.categoryKey === OTHER_CATEGORY ? form.categoryOther.trim() : "",
+        categoryKey: primaryCategoryKey,
+        categoryKeys: form.categoryKeys,
+        categoryOther: form.categoryKeys.includes(OTHER_CATEGORY)
+          ? form.categoryOther.trim()
+          : "",
         hasPhysicalLocation: form.hasPhysicalLocation,
         hasDelivery: form.hasPhysicalLocation ? form.hasDelivery : true,
         municipality: form.municipality.trim(),
@@ -328,28 +415,14 @@ export default function RegistroClient() {
             />
           </Field>
 
-          <Field label="Categoría principal" required>
-            <select
-              required
-              value={form.categoryKey}
-              onChange={(event) => set("categoryKey", event.target.value)}
-              className={inputClass}
-            >
-              <option value="" disabled>
-                {categoriesLoading
-                  ? "Cargando categorías…"
-                  : "Selecciona una categoría"}
-              </option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.label}
-                </option>
-              ))}
-              <option value={OTHER_CATEGORY}>Otro</option>
-            </select>
-          </Field>
+          <CategoryPicker
+            categories={categories}
+            selected={form.categoryKeys}
+            loading={categoriesLoading}
+            onToggle={toggleCategory}
+          />
 
-          {form.categoryKey === OTHER_CATEGORY ? (
+          {form.categoryKeys.includes(OTHER_CATEGORY) ? (
             <Field
               label="Tipo de negocio"
               required
