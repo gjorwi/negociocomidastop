@@ -2,7 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { BadgeCheck, Camera, Check, LocateFixed, X } from "lucide-react";
+import {
+  BadgeCheck,
+  Camera,
+  Check,
+  Loader2,
+  LocateFixed,
+  X,
+} from "lucide-react";
 import {
   Button,
   Field,
@@ -60,6 +67,9 @@ function ProfileForm({ business, updateBusiness }) {
   const [locationError, setLocationError] = useState("");
   const [locating, setLocating] = useState(false);
   const [addressLoading, setAddressLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
 
   const dirty = useMemo(
     () => JSON.stringify(draft) !== savedSnapshot,
@@ -127,6 +137,7 @@ function ProfileForm({ business, updateBusiness }) {
     event.target.value = "";
     if (!file) return;
     setImageError("");
+    setCoverUploading(true);
     try {
       const image = await compressImage(file);
       setDraft((current) => ({
@@ -138,6 +149,8 @@ function ProfileForm({ business, updateBusiness }) {
       }));
     } catch (error) {
       setImageError(error.message);
+    } finally {
+      setCoverUploading(false);
     }
   };
 
@@ -146,6 +159,7 @@ function ProfileForm({ business, updateBusiness }) {
     event.target.value = "";
     if (!file) return;
     setLogoError("");
+    setLogoUploading(true);
     try {
       const image = await compressImage(file);
       setDraft((current) => ({
@@ -157,6 +171,8 @@ function ProfileForm({ business, updateBusiness }) {
       }));
     } catch (error) {
       setLogoError(error.message);
+    } finally {
+      setLogoUploading(false);
     }
   };
 
@@ -186,6 +202,7 @@ function ProfileForm({ business, updateBusiness }) {
     if (logoImage) imagePayload.logoImage = logoImage;
     else if (logoImageRemoved) imagePayload.logoImage = "";
 
+    setSaving(true);
     try {
       const payload = await updateBusiness({
         ...rest,
@@ -202,6 +219,24 @@ function ProfileForm({ business, updateBusiness }) {
           : null,
       });
       const savedBusiness = payload?.business;
+      if (
+        logoImage &&
+        !savedBusiness?.logoImageUrl &&
+        !savedBusiness?.logoImage
+      ) {
+        throw new Error(
+          "El logo no se guardó correctamente. Intenta de nuevo.",
+        );
+      }
+      if (
+        coverImage &&
+        !savedBusiness?.coverImageUrl &&
+        !savedBusiness?.coverImage
+      ) {
+        throw new Error(
+          "La foto de portada no se guardó correctamente. Intenta de nuevo.",
+        );
+      }
       const nextDraft = {
         ...draft,
         coverImage: "",
@@ -231,6 +266,8 @@ function ProfileForm({ business, updateBusiness }) {
       setSaveError(
         error.message || "No pudimos guardar los cambios. Intenta de nuevo.",
       );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -368,6 +405,12 @@ function ProfileForm({ business, updateBusiness }) {
         {imageError ? (
           <p className="mt-2 text-xs font-semibold text-accent">{imageError}</p>
         ) : null}
+        {coverUploading ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Procesando foto…
+          </p>
+        ) : null}
       </section>
 
       <section className="mt-3 rounded-[24px] bg-white p-4 shadow-sm sm:p-5">
@@ -437,6 +480,12 @@ function ProfileForm({ business, updateBusiness }) {
         </div>
         {logoError ? (
           <p className="mt-2 text-xs font-semibold text-accent">{logoError}</p>
+        ) : null}
+        {logoUploading ? (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            Procesando logo…
+          </p>
         ) : null}
       </section>
 
@@ -654,11 +703,20 @@ function ProfileForm({ business, updateBusiness }) {
         ) : null}
 
         <div className="mt-5 flex items-center gap-3">
-          <Button type="submit">Guardar cambios</Button>
-          {saved ? (
+          <Button type="submit" disabled={saving}>
+            {saving ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Guardando…
+              </>
+            ) : (
+              "Guardar cambios"
+            )}
+          </Button>
+          {!saving && saved ? (
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-open">
               <Check className="h-4 w-4" />
-              Guardado
+              Guardado y publicado
             </span>
           ) : null}
         </div>
@@ -682,9 +740,17 @@ function ProfileForm({ business, updateBusiness }) {
           <button
             type="button"
             onClick={persist}
-            className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-full bg-white px-4 text-xs font-semibold text-ink transition hover:bg-white/90"
+            disabled={saving}
+            className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-ink transition hover:bg-white/90 disabled:cursor-wait disabled:opacity-70"
           >
-            Guardar cambios
+            {saving ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Guardando…
+              </>
+            ) : (
+              "Guardar cambios"
+            )}
           </button>
         </div>
       ) : null}
