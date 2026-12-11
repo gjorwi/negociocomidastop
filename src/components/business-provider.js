@@ -45,6 +45,7 @@ export function BusinessProvider({ children }) {
       business: data?.business || null,
       products: data?.products || [],
       categories: data?.categories || [],
+      suggestions: data?.suggestions || [],
       metrics: data?.metrics
         ? { ...data.metrics, categoryScores: data.metrics.categories || [] }
         : emptyMetrics,

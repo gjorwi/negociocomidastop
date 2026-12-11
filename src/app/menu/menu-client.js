@@ -362,12 +362,14 @@ export default function MenuClient() {
     business,
     products,
     categories,
+    suggestions,
     updateProduct,
     addProduct,
     deleteProduct,
   } = useBusiness();
   const [categoryId, setCategoryId] = useState("todos");
   const [modal, setModal] = useState(null);
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
 
   if (!business) {
     return (
@@ -429,6 +431,61 @@ export default function MenuClient() {
           Plato
         </Button>
       </section>
+
+      {suggestions.length ? (
+        <section className="mt-4 rounded-[24px] bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-xl tracking-[-0.03em] text-ink">
+                Sugerencias de clientes
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                Comentarios que tus clientes dejaron al votar por un plato.
+              </p>
+            </div>
+            <span className="rounded-full bg-beige px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+              {suggestions.length}
+            </span>
+          </div>
+          <ul className="mt-3 space-y-2.5">
+            {(showAllSuggestions ? suggestions : suggestions.slice(0, 3)).map(
+              (suggestion) => (
+                <li
+                  key={suggestion.id}
+                  className="rounded-2xl bg-soft p-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-muted">
+                    <span className="text-base">{suggestion.productEmoji}</span>
+                    <span className="text-ink">{suggestion.productName}</span>
+                    <span>· {suggestion.score}/5</span>
+                    {suggestion.createdAt ? (
+                      <span className="ml-auto text-[10px] font-medium">
+                        {new Intl.DateTimeFormat("es-VE", {
+                          dateStyle: "medium",
+                        }).format(new Date(suggestion.createdAt))}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 leading-6 text-ink">
+                    {suggestion.comment}
+                  </p>
+                </li>
+              ),
+            )}
+          </ul>
+          {suggestions.length > 3 ? (
+            <button
+              type="button"
+              onClick={() => setShowAllSuggestions((current) => !current)}
+              className="mt-3 text-xs font-semibold text-accent hover:underline"
+            >
+              {showAllSuggestions
+                ? "Mostrar menos"
+                : `Ver las ${suggestions.length} sugerencias`}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1">
         <button
