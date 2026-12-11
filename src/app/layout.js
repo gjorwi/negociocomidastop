@@ -29,6 +29,7 @@ const bricolage = localFont({
 export const metadata = {
   title: "comidasTop · Negocios",
   description: "Panel de administración para establecimientos de comida en comidasTop.",
+  icons: { icon: "/icon.png", shortcut: "/icon.png", apple: "/icon.png" },
 };
 
 export const viewport = {

@@ -24,7 +24,6 @@ import { reverseGeocode } from "@/lib/geo";
 
 export default function BusinessProfileClient() {
   const { business, updateBusiness } = useBusiness();
-  const isPhysical = business?.hasPhysicalLocation !== false;
 
   if (!business) {
     return (
@@ -57,6 +56,7 @@ function toDraft(business) {
 
 function ProfileForm({ business, updateBusiness }) {
   const [draft, setDraft] = useState(() => toDraft(business));
+  const isPhysical = business.hasPhysicalLocation !== false;
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
     JSON.stringify(toDraft(business)),
   );
