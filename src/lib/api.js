@@ -51,3 +51,17 @@ export async function submitBusinessRequest(data) {
     body: JSON.stringify(data),
   });
 }
+
+export async function requestPasswordReset(email) {
+  return apiFetch("/auth/password-reset-requests", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function changePassword(password, confirmPassword) {
+  return apiFetch("/auth/me/password", {
+    method: "POST",
+    body: JSON.stringify({ password, confirmPassword }),
+  });
+}

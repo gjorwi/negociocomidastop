@@ -7,6 +7,7 @@ import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { Button, Field } from "@/components/ui";
 import { useAuth } from "@/components/auth-provider";
+import { requestPasswordReset } from "@/lib/api";
 
 export default function LoginClient() {
   const router = useRouter();
@@ -15,6 +16,38 @@ export default function LoginClient() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+
+  const openReset = () => {
+    setShowReset(true);
+    setResetEmail(email);
+    setResetError("");
+    setResetMessage("");
+  };
+
+  const requestReset = async (event) => {
+    event.preventDefault();
+    setResetError("");
+    setResetMessage("");
+    setResetLoading(true);
+    try {
+      const payload = await requestPasswordReset(resetEmail.trim());
+      setResetMessage(
+        payload.message ||
+          "Solicitud enviada. El administrador se pondrá en contacto contigo.",
+      );
+    } catch (requestError) {
+      setResetError(
+        requestError.message || "No se pudo enviar la solicitud.",
+      );
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -103,6 +136,73 @@ export default function LoginClient() {
             {loading ? "Ingresando…" : "Entrar al panel"}
           </Button>
         </form>
+
+        {showReset ? (
+          <form
+            onSubmit={requestReset}
+            className="mt-3 rounded-[24px] border border-line bg-white p-5 shadow-sm"
+          >
+            <h2 className="font-display text-xl tracking-[-0.03em] text-ink">
+              Recuperar contraseña
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-muted">
+              Escribe el correo de tu cuenta de negocio. El administrador
+              recibirá la solicitud y cambiará la contraseña con el método de
+              reseteo.
+            </p>
+
+            {resetMessage ? (
+              <p className="mt-3 rounded-2xl bg-green-tint p-3 text-xs font-semibold leading-5 text-open">
+                {resetMessage}
+              </p>
+            ) : (
+              <>
+                <div className="mt-3">
+                  <Field
+                    label="Correo de la cuenta"
+                    value={resetEmail}
+                    onChange={setResetEmail}
+                    type="email"
+                    placeholder="negocio@correo.com"
+                  />
+                </div>
+                {resetError ? (
+                  <p className="mt-3 rounded-2xl bg-accent-tint p-3 text-xs font-semibold leading-5 text-accent">
+                    {resetError}
+                  </p>
+                ) : null}
+              </>
+            )}
+
+            <div className="mt-4 flex gap-2">
+              {resetMessage ? null : (
+                <Button
+                  type="submit"
+                  className="flex-1"
+                  disabled={resetLoading || !resetEmail.trim()}
+                >
+                  {resetLoading ? "Enviando…" : "Solicitar cambio"}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                className={resetMessage ? "flex-1" : ""}
+                onClick={() => setShowReset(false)}
+              >
+                Cerrar
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={openReset}
+            className="mt-3 w-full text-center text-xs font-semibold text-accent hover:underline"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        )}
 
         <p className="mt-4 text-center text-xs leading-5 text-muted">
           ¿Aún no tienes acceso?{" "}

@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   Camera,
   Check,
+  KeyRound,
   Loader2,
   LocateFixed,
   X,
@@ -21,6 +22,7 @@ import { LocationPicker } from "@/components/location-picker";
 import { useBusiness } from "@/components/business-provider";
 import { compressImage } from "@/lib/image";
 import { reverseGeocode } from "@/lib/geo";
+import { changePassword } from "@/lib/api";
 
 export default function BusinessProfileClient() {
   const { business, categories, updateBusiness } = useBusiness();
@@ -75,6 +77,13 @@ function ProfileForm({ business, categories, updateBusiness }) {
   const [coverUploading, setCoverUploading] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const [savedImage, setSavedImage] = useState("");
+  const [passwordForm, setPasswordForm] = useState({
+    password: "",
+    confirmPassword: "",
+  });
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSaved, setPasswordSaved] = useState(false);
 
   const dirty = useMemo(
     () => JSON.stringify(draft) !== savedSnapshot,
@@ -311,6 +320,42 @@ function ProfileForm({ business, categories, updateBusiness }) {
   const saveProfile = async (event) => {
     event.preventDefault();
     await persist();
+  };
+
+  const updatePasswordField = (key, value) => {
+    setPasswordSaved(false);
+    setPasswordError("");
+    setPasswordForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const savePassword = async (event) => {
+    event.preventDefault();
+    setPasswordError("");
+    setPasswordSaved(false);
+    if (passwordForm.password.length < 8) {
+      setPasswordError("La nueva contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (passwordForm.password !== passwordForm.confirmPassword) {
+      setPasswordError("La nueva contraseña y su confirmación no coinciden.");
+      return;
+    }
+
+    setPasswordSaving(true);
+    try {
+      await changePassword(
+        passwordForm.password,
+        passwordForm.confirmPassword,
+      );
+      setPasswordForm({ password: "", confirmPassword: "" });
+      setPasswordSaved(true);
+    } catch (error) {
+      setPasswordError(
+        error.message || "No se pudo cambiar la contraseña.",
+      );
+    } finally {
+      setPasswordSaving(false);
+    }
   };
 
   const changeOpenStatus = async (isOpen) => {
@@ -851,6 +896,71 @@ function ProfileForm({ business, categories, updateBusiness }) {
         <p className="mt-3 text-[11px] leading-5 text-muted">
           La portada, el logo y los cambios se publican en tu ficha al guardar.
         </p>
+      </form>
+
+      <SectionTitle
+        title="Seguridad"
+        description="Cambia la contraseña con la que entras al panel del negocio."
+      />
+      <form
+        onSubmit={savePassword}
+        className="max-w-3xl space-y-4 rounded-[24px] bg-white p-4 shadow-sm sm:p-5"
+      >
+        <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <KeyRound className="h-4 w-4 text-accent" aria-hidden="true" />
+          Cambiar contraseña
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Nueva contraseña"
+            type="password"
+            value={passwordForm.password}
+            onChange={(value) => updatePasswordField("password", value)}
+            placeholder="Mínimo 8 caracteres"
+            helper="Debe tener al menos 8 caracteres."
+          />
+          <Field
+            label="Confirmar contraseña"
+            type="password"
+            value={passwordForm.confirmPassword}
+            onChange={(value) =>
+              updatePasswordField("confirmPassword", value)
+            }
+            placeholder="Repite la nueva contraseña"
+          />
+        </div>
+
+        {passwordError ? (
+          <p className="rounded-2xl bg-accent-tint p-3 text-xs font-semibold leading-5 text-accent">
+            {passwordError}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="submit"
+            disabled={
+              passwordSaving ||
+              !passwordForm.password ||
+              !passwordForm.confirmPassword
+            }
+          >
+            {passwordSaving ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Guardando…
+              </>
+            ) : (
+              "Guardar contraseña"
+            )}
+          </Button>
+          {passwordSaved ? (
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-open">
+              <Check className="h-4 w-4" />
+              Contraseña actualizada
+            </span>
+          ) : null}
+        </div>
       </form>
 
       {dirty ? (
