@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { LocationPicker } from "@/components/location-picker";
 import { useBusiness } from "@/components/business-provider";
+import { CategoryIcon } from "@/components/category-icon";
 import { compressImage } from "@/lib/image";
 import { reverseGeocode } from "@/lib/geo";
 import { changePassword } from "@/lib/api";
@@ -646,6 +647,7 @@ function ProfileForm({ business, categories, updateBusiness }) {
                     {active ? (
                       <Check className="h-4 w-4" aria-hidden="true" />
                     ) : null}
+                    <CategoryIcon category={category} size="xs" />
                     {category.label}
                   </button>
                 );

@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui";
+import { CategoryIcon } from "@/components/category-icon";
 import { LocationPicker } from "@/components/location-picker";
 import { apiFetch, submitBusinessRequest } from "@/lib/api";
 import { compressImage } from "@/lib/image";
@@ -22,6 +23,12 @@ const CLIENT_URL = (
   process.env.NEXT_PUBLIC_CLIENT_URL || "http://localhost:3000"
 ).replace(/\/+$/, "");
 const OTHER_CATEGORY = "otro";
+const REGISTRATION_EXCLUDED_CATEGORIES = new Set([
+  "bebidas",
+  "postres",
+  "cafeteria",
+  "ensaladas",
+]);
 
 const emptyForm = {
   businessName: "",
@@ -111,15 +118,7 @@ function CategoryPicker({ categories, selected, loading, onToggle }) {
               }`}
             >
               {active ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
-              {category.image ? (
-                <Image
-                  src={category.image}
-                  alt=""
-                  width={18}
-                  height={18}
-                  className="h-4 w-4 shrink-0 rounded"
-                />
-              ) : null}
+              <CategoryIcon category={category} size="xs" />
               {category.label}
             </button>
           );
@@ -156,6 +155,9 @@ export default function RegistroClient() {
     { revalidateOnFocus: false },
   );
   const categories = categoriesData?.categories || [];
+  const selectableCategories = categories.filter(
+    (category) => !REGISTRATION_EXCLUDED_CATEGORIES.has(category.id),
+  );
   const [form, setForm] = useState(emptyForm);
   const [coverImage, setCoverImage] = useState("");
   const [coverError, setCoverError] = useState("");
@@ -416,7 +418,7 @@ export default function RegistroClient() {
           </Field>
 
           <CategoryPicker
-            categories={categories}
+            categories={selectableCategories}
             selected={form.categoryKeys}
             loading={categoriesLoading}
             onToggle={toggleCategory}

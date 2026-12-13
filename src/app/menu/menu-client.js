@@ -13,6 +13,7 @@ import {
   Toggle,
 } from "@/components/ui";
 import { useBusiness } from "@/components/business-provider";
+import { CategoryIcon } from "@/components/category-icon";
 import { compressImage } from "@/lib/image";
 
 function emptyDraft() {
@@ -510,7 +511,7 @@ export default function MenuClient() {
                 : "bg-beige text-ink hover:bg-[#ebe0d4]"
             }`}
           >
-            <span>{category.emoji}</span>
+            <CategoryIcon category={category} size="xs" />
             {category.label}
           </button>
         ))}
