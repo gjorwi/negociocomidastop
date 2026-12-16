@@ -52,10 +52,10 @@ export async function submitBusinessRequest(data) {
   });
 }
 
-export async function requestPasswordReset(email) {
+export async function requestPasswordReset(email, cedula) {
   return apiFetch("/auth/password-reset-requests", {
     method: "POST",
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, cedula }),
   });
 }
 

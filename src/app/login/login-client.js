@@ -18,6 +18,7 @@ export default function LoginClient() {
   const [loading, setLoading] = useState(false);
   const [showReset, setShowReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
+  const [resetCedula, setResetCedula] = useState("");
   const [resetError, setResetError] = useState("");
   const [resetMessage, setResetMessage] = useState("");
   const [resetLoading, setResetLoading] = useState(false);
@@ -25,6 +26,7 @@ export default function LoginClient() {
   const openReset = () => {
     setShowReset(true);
     setResetEmail(email);
+    setResetCedula("");
     setResetError("");
     setResetMessage("");
   };
@@ -33,9 +35,16 @@ export default function LoginClient() {
     event.preventDefault();
     setResetError("");
     setResetMessage("");
+    if (resetCedula.replace(/[^0-9a-zA-Z]/g, "").length < 5) {
+      setResetError("Escribe una cédula válida.");
+      return;
+    }
     setResetLoading(true);
     try {
-      const payload = await requestPasswordReset(resetEmail.trim());
+      const payload = await requestPasswordReset(
+        resetEmail.trim(),
+        resetCedula.trim(),
+      );
       setResetMessage(
         payload.message ||
           "Solicitud enviada. El administrador se pondrá en contacto contigo.",
@@ -146,9 +155,9 @@ export default function LoginClient() {
               Recuperar contraseña
             </h2>
             <p className="mt-1 text-xs leading-5 text-muted">
-              Escribe el correo de tu cuenta de negocio. El administrador
-              recibirá la solicitud y cambiará la contraseña con el método de
-              reseteo.
+              Escribe el correo y la cédula de la cuenta de negocio. El
+              administrador recibirá la solicitud y cambiará la contraseña con
+              el método de reseteo.
             </p>
 
             {resetMessage ? (
@@ -157,13 +166,19 @@ export default function LoginClient() {
               </p>
             ) : (
               <>
-                <div className="mt-3">
+                <div className="mt-3 space-y-3">
                   <Field
                     label="Correo de la cuenta"
                     value={resetEmail}
                     onChange={setResetEmail}
                     type="email"
                     placeholder="negocio@correo.com"
+                  />
+                  <Field
+                    label="Cédula del responsable"
+                    value={resetCedula}
+                    onChange={setResetCedula}
+                    placeholder="Ej. V12345678"
                   />
                 </div>
                 {resetError ? (
@@ -179,7 +194,11 @@ export default function LoginClient() {
                 <Button
                   type="submit"
                   className="flex-1"
-                  disabled={resetLoading || !resetEmail.trim()}
+                  disabled={
+                    resetLoading ||
+                    !resetEmail.trim() ||
+                    resetCedula.replace(/[^0-9a-zA-Z]/g, "").length < 5
+                  }
                 >
                   {resetLoading ? "Enviando…" : "Solicitar cambio"}
                 </Button>

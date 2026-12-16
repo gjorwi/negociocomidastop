@@ -76,9 +76,14 @@ export default function QrClient() {
   const [generatedCode, setGeneratedCode] = useState(null);
   const [copied, setCopied] = useState("");
   const [revokingId, setRevokingId] = useState("");
-  const isDeliveryCode = business?.validationMode === "delivery_code";
+  const onlyDelivery =
+    business?.hasPhysicalLocation === false ||
+    business?.validationMode === "delivery_code";
+  const supportsDeliveryCodes =
+    business?.hasDelivery === true ||
+    business?.validationMode === "delivery_code";
   const { data: codesData, mutate: mutateCodes } = useSWR(
-    isDeliveryCode ? "/business/me/visit-codes" : null,
+    supportsDeliveryCodes ? "/business/me/visit-codes" : null,
     apiFetch,
     { revalidateOnFocus: false },
   );
@@ -241,7 +246,7 @@ export default function QrClient() {
             Escanea para puntuar
           </h2>
           <p className="mt-1 text-xs leading-5 text-muted">
-            {isDeliveryCode
+            {onlyDelivery
               ? `El QR abre la pantalla de validación de ${business.name}. El cliente puede ingresar el código de entrega que le enviaste.`
               : `El QR abre la pantalla de puntuación de ${business.name}. El cliente debe permitir la ubicación para confirmar que está en el local.`}
           </p>
@@ -305,14 +310,15 @@ export default function QrClient() {
               Códigos de entrega
             </h2>
             <p className="mt-1 text-xs leading-5 text-muted">
-              Para negocios sin local físico. Genera un código por pedido y
-              envíalo por WhatsApp al cliente. Podrá abrir el enlace o escribir
-              el código en el escáner para validar su visita y votar.
+              Para negocios con delivery o sin local físico. Genera un código
+              por pedido, con una nota para identificarlo, y envíalo por
+              WhatsApp al cliente. Podrá abrir el enlace o escribir el código en
+              el escáner para validar su visita y votar.
             </p>
           </div>
         </div>
 
-        {isDeliveryCode ? (
+        {supportsDeliveryCodes ? (
           <>
             <form
               onSubmit={generateCode}
@@ -494,9 +500,9 @@ export default function QrClient() {
           </>
         ) : (
           <div className="mt-4 rounded-2xl bg-amber-tint p-4 text-xs leading-5 text-[#6a4700]">
-            Tu negocio está configurado para validar los votos por GPS. Si no
-            tienes local físico, solicita al administrador que active la
-            validación por código de entrega.
+            Tu negocio está configurado para validar los votos por GPS. Si
+            ofreces delivery, activa la opción de delivery en tu perfil para
+            poder generar códigos de entrega.
           </div>
         )}
       </section>

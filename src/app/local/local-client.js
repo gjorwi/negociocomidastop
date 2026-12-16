@@ -615,6 +615,13 @@ function ProfileForm({ business, categories, updateBusiness }) {
             onChange={(value) => updateDraft("name", value)}
           />
           <Field
+            label="Cédula del responsable"
+            value={draft.ownerCedula || ""}
+            onChange={(value) => updateDraft("ownerCedula", value)}
+            placeholder="Ej. V12345678"
+            helper="Se usa para verificar solicitudes de recuperación de contraseña."
+          />
+          <Field
             label="Descripción"
             value={draft.description}
             onChange={(value) => updateDraft("description", value)}
@@ -687,12 +694,24 @@ function ProfileForm({ business, categories, updateBusiness }) {
                 Se muestra en tu ficha pública.
               </p>
             </div>
-            <Toggle
-              checked={Boolean(draft.hasDelivery)}
-              onChange={(value) => updateDraft("hasDelivery", value)}
-              label="El negocio ofrece servicio de delivery"
-            />
+            {!isPhysical ? (
+              <span className="rounded-full bg-green-tint px-3 py-1 text-[11px] font-semibold text-open">
+                Siempre activo
+              </span>
+            ) : (
+              <Toggle
+                checked={Boolean(draft.hasDelivery)}
+                onChange={(value) => updateDraft("hasDelivery", value)}
+                label="El negocio ofrece servicio de delivery"
+              />
+            )}
           </div>
+          {!isPhysical ? (
+            <p className="rounded-2xl bg-amber-tint p-3 text-[11px] leading-4 text-[#6a4700]">
+              Como tu negocio es solo delivery, los votos se validan con códigos
+              de entrega.
+            </p>
+          ) : null}
           {draft.hasDelivery ? (
             <div className="space-y-4 rounded-2xl bg-soft p-4">
               <div>
