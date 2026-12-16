@@ -6,6 +6,7 @@ import Image from "next/image";
 import {
   Gift,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   QrCode,
   Store,
@@ -19,6 +20,7 @@ const navigation = [
   { href: "/cupones", label: "Cupones", icon: Gift },
   { href: "/qr", label: "QR", icon: QrCode },
   { href: "/local", label: "Mi local", icon: Store },
+  { href: "/soporte", label: "Soporte", icon: LifeBuoy },
 ];
 
 function isActive(pathname, href) {
@@ -158,13 +160,13 @@ export function AppShell({ children }) {
               <Link
                 key={href}
                 href={href}
-                className={`flex min-h-[58px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[11px] font-semibold transition ${
+                className={`flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[10px] font-semibold transition ${
                   active
                     ? "bg-accent text-white"
                     : "text-muted hover:bg-soft hover:text-ink"
                 }`}
               >
-                <Icon className="h-6 w-6" aria-hidden="true" />
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {label}
               </Link>
             );
