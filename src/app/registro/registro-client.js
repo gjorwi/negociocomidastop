@@ -18,6 +18,7 @@ import { LocationPicker } from "@/components/location-picker";
 import { apiFetch, submitBusinessRequest } from "@/lib/api";
 import { compressImage } from "@/lib/image";
 import { reverseGeocode } from "@/lib/geo";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
 const CLIENT_URL = (
   process.env.NEXT_PUBLIC_CLIENT_URL || "http://localhost:3000"
@@ -37,6 +38,7 @@ const emptyForm = {
   ownerCedula: "",
   hasPhysicalLocation: null,
   hasDelivery: null,
+  paymentMethods: [],
   municipality: "",
   parish: "",
   sector: "",
@@ -184,6 +186,18 @@ export default function RegistroClient() {
     });
   };
 
+  const togglePaymentMethod = (key) => {
+    setForm((current) => {
+      const selected = current.paymentMethods.includes(key);
+      return {
+        ...current,
+        paymentMethods: selected
+          ? current.paymentMethods.filter((item) => item !== key)
+          : [...current.paymentMethods, key],
+      };
+    });
+  };
+
   const applyLocation = (point) => {
     set("location", point);
     setAddressLoading(true);
@@ -298,6 +312,7 @@ export default function RegistroClient() {
         cedula: form.ownerCedula.trim(),
         hasPhysicalLocation: form.hasPhysicalLocation,
         hasDelivery: form.hasPhysicalLocation ? form.hasDelivery : true,
+        paymentMethods: form.paymentMethods,
         municipality: form.municipality.trim(),
         parish: form.parish.trim(),
         sector: form.sector.trim(),
@@ -443,6 +458,42 @@ export default function RegistroClient() {
               />
             </Field>
           ) : null}
+
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              Tipos de pago que acepta
+              <span className="ml-1 text-[11px] font-normal text-muted">
+                (opcional)
+              </span>
+            </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-muted">
+              Selecciona todos los que disponga. Se mostrarán en la información
+              pública de tu negocio.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PAYMENT_METHODS.map((method) => {
+                const active = form.paymentMethods.includes(method.id);
+                return (
+                  <button
+                    key={method.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => togglePaymentMethod(method.id)}
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+                      active
+                        ? "border-accent bg-accent text-white"
+                        : "border-line bg-soft text-ink hover:border-accent/40"
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    ) : null}
+                    {method.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div>
             <p className="text-sm font-semibold text-ink">

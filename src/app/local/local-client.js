@@ -24,6 +24,7 @@ import { CategoryIcon } from "@/components/category-icon";
 import { compressImage } from "@/lib/image";
 import { reverseGeocode } from "@/lib/geo";
 import { changePassword } from "@/lib/api";
+import { PAYMENT_METHODS } from "@/lib/payment-methods";
 
 export default function BusinessProfileClient() {
   const { business, categories, updateBusiness } = useBusiness();
@@ -52,6 +53,9 @@ function toDraft(business) {
     categoryKeys: business.categoryKeys?.length
       ? business.categoryKeys
       : [business.categoryKey].filter(Boolean),
+    paymentMethods: Array.isArray(business.paymentMethods)
+      ? business.paymentMethods
+      : [],
     coverImage: "",
     logoImage: "",
     coverImageLegacy: business.coverImage || "",
@@ -118,6 +122,23 @@ function ProfileForm({ business, categories, updateBusiness }) {
         categoryKeys: active
           ? current.categoryKeys.filter((item) => item !== key)
           : [...current.categoryKeys, key],
+      };
+    });
+  };
+
+  const togglePaymentMethod = (key) => {
+    setSaved(false);
+    setSaveError("");
+    setDraft((current) => {
+      const methods = Array.isArray(current.paymentMethods)
+        ? current.paymentMethods
+        : [];
+      const active = methods.includes(key);
+      return {
+        ...current,
+        paymentMethods: active
+          ? methods.filter((item) => item !== key)
+          : [...methods, key],
       };
     });
   };
@@ -684,6 +705,43 @@ function ProfileForm({ business, categories, updateBusiness }) {
                 helper="Se muestra en tu ficha cuando la categoría es «Otro»."
               />
             ) : null}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              Tipos de pago que acepta
+              <span className="ml-1 text-[11px] font-normal text-muted">
+                (opcional)
+              </span>
+            </p>
+            <p className="mt-0.5 text-[11px] leading-4 text-muted">
+              Selecciona todos los que disponga. Se muestran en tu ficha
+              pública.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PAYMENT_METHODS.map((method) => {
+                const active = (draft.paymentMethods || []).includes(
+                  method.id,
+                );
+                return (
+                  <button
+                    key={method.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => togglePaymentMethod(method.id)}
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition ${
+                      active
+                        ? "border-accent bg-accent text-white"
+                        : "border-line bg-soft text-ink hover:border-accent/40"
+                    }`}
+                  >
+                    {active ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    ) : null}
+                    {method.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-3">
             <div>
