@@ -3,13 +3,12 @@ import {
   ArrowRight,
   Gift,
   KeyRound,
-  LifeBuoy,
-  Mail,
   QrCode,
   Star,
   Store,
   UtensilsCrossed,
 } from "lucide-react";
+import { SupportForm } from "./support-form";
 
 export const metadata = {
   title: "Soporte · comidasTop Negocios",
@@ -51,7 +50,7 @@ const faqs = [
   {
     question: "¿Cómo recupero mi contraseña?",
     answer:
-      "En el inicio de sesión usa “¿Olvidaste tu contraseña?” e indica el correo y la cédula del responsable. La solicitud llega al administrador, quien verifica y realiza el reseteo. Si necesitas que te reenvíen la contraseña temporal, contacta a soporte.",
+      "En el inicio de sesión usa “¿Olvidaste tu contraseña?” e indica el correo y la cédula del responsable. La solicitud llega al administrador, quien verifica y realiza el reseteo. Si necesitas que te reenvíen la contraseña temporal, envíanos un mensaje desde el formulario de esta página.",
   },
   {
     question: "¿Cómo hago para que mi negocio aparezca como abierto?",
@@ -89,30 +88,7 @@ export default function SupportPage() {
         cupones? Revisa las respuestas frecuentes o escríbenos.
       </p>
 
-      <section className="mt-5 flex flex-col gap-4 rounded-[28px] bg-accent p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-            <LifeBuoy className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="font-display text-2xl tracking-[-0.03em]">
-              Contacto de soporte
-            </h2>
-            <p className="mt-1 max-w-md text-sm leading-6 text-white/80">
-              Escríbenos indicando el nombre del negocio, el correo de la cuenta
-              y una descripción clara de lo que necesitas. Te responderemos por
-              correo.
-            </p>
-          </div>
-        </div>
-        <a
-          href="mailto:soporte@comidastop.app?subject=Ayuda%20con%20mi%20negocio%20en%20comidasTop"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-accent transition hover:bg-cream"
-        >
-          <Mail className="h-4 w-4" aria-hidden="true" />
-          soporte@comidastop.app
-        </a>
-      </section>
+      <SupportForm />
 
       <section className="mt-6">
         <h2 className="font-display text-2xl tracking-[-0.03em] text-ink">
